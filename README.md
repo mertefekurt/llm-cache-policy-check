@@ -1,5 +1,7 @@
 # llm-cache-policy-check
 
+This project is now part of [recordlint](https://github.com/mertefekurt/recordlint) as `recordlint check llm-cache-policy-check`. This repository is archived.
+
 Check LLM response cache policies for privacy, TTL, and key-scope gaps.
 
 It is a small command-line checker with no dependencies. Give it a file of short, plain-language records and it reports the ones that match a known problem.
