@@ -1,33 +1,82 @@
-# LLM Cache Policy Check
+# llm-cache-policy-check
 
-![LLM Cache Policy Check cover](assets/readme-cover.svg)
+Check LLM response cache policies for privacy, TTL, and key-scope gaps.
 
-## Review intent
+It is a small command-line checker with no dependencies. Give it a file of short, plain-language records and it reports the ones that match a known problem.
 
-LLM Cache Policy Check is meant for quick pull-request checks around LLM operations. It favors explicit rules over a bulky dashboard.
+## Checks
 
-| Detail | Value |
-| --- | --- |
-| Area | model evaluation |
-| Entry | `llm-cache-policy-check` |
-| Input | plain text |
-| Output | terminal findings, optional JSON |
-
-## Review path
-
-![Signal map](assets/readme-diagram.svg)
-
-| Signal | Level | What it flags | Fix direction |
+| Rule | Severity | Problem | Suggested fix |
 | --- | --- | --- | --- |
-| `no-ttl` | high | cache TTL missing | set cache TTL |
-| `pii-cache` | medium | PII may be cached | disable or isolate sensitive caching |
-| `global-scope` | low | cache scope is global | use tenant or user scoped keys |
+| `no-ttl` | high | Cache TTL missing | Set cache TTL |
+| `pii-cache` | medium | PII may be cached | Disable or isolate sensitive caching |
+| `global-scope` | low | Cache scope is global | Use tenant or user scoped keys |
 
-## Local check
+## Install
+
+Requires Python 3.11 or newer.
 
 ```bash
 git clone https://github.com/mertefekurt/llm-cache-policy-check.git
 cd llm-cache-policy-check
-python -m pip install -e ".[dev]"
+python -m pip install .
+```
+
+## Example
+
+`examples/sample.txt` contains:
+
+```text
+cache enabled ttl none pii true scope global
+```
+
+```bash
 llm-cache-policy-check examples/sample.txt
 ```
+
+```text
+# llm-cache-policy-check report
+
+risk level: **high**
+score: `9`
+records scanned: `1`
+
+## Findings
+
+- **high** `no-ttl` in `line:1`: cache TTL missing
+  - recommendation: set cache TTL
+- **medium** `pii-cache` in `line:1`: PII may be cached
+  - recommendation: disable or isolate sensitive caching
+- **low** `global-scope` in `line:1`: cache scope is global
+  - recommendation: use tenant or user scoped keys
+```
+
+A record that passes every check looks like this:
+
+```text
+cache enabled ttl 1h pii false scope tenant
+```
+
+## Options
+
+- Input can be plain text (one record per line), CSV, JSON, or JSONL. The format is taken from the file extension; override it with `--format`.
+- `--json` prints JSON instead of Markdown, and `--out FILE` writes the report to a file.
+- `--fail-on low|medium|high` sets the lowest severity that fails the run (default: `high`).
+
+Exit codes: `0` nothing at or above the threshold, `1` unreadable input, `2` findings at or above the threshold.
+
+## Limitations
+
+The rules are regular expressions over text ([rules.py](src/llm_cache_policy_check/rules.py)). They recognise specific wording and do not parse real configuration or source files, so a clean report only means that none of these phrases appeared.
+
+## Development
+
+```bash
+python -m pip install -e ".[dev]"
+pytest
+ruff check .
+```
+
+## License
+
+[MIT](LICENSE)
